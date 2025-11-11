@@ -1,0 +1,165 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ===========================
+// 👥 Usuários e empresas
+// ===========================
+
+model Company {
+  id        Int      @id @default(autoincrement())
+  name      String
+  cnpj      String?  @unique
+  createdAt DateTime @default(now())
+
+  users User[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  cpf       String   @unique
+  createdAt DateTime @default(now())
+
+  companyId Int?
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  products   Product[]
+  sales      Sale[]
+  purchases  Purchase[]
+  stockMoves StockMovement[]
+}
+
+// ===========================
+// 📦 Produtos e categorias
+// ===========================
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  products Product[]
+}
+
+model Product {
+  id        Int      @id @default(autoincrement())
+  name      String
+  price     Float
+  costPrice Float?
+  stock     Int
+  minStock  Int?
+  createdAt DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  sales      Sale[]
+  purchases  Purchase[]
+  stockMoves StockMovement[]
+
+  @@index([userId])
+  @@index([categoryId])
+}
+
+// ===========================
+// 💰 Vendas e clientes
+// ===========================
+
+model Customer {
+  id      Int     @id @default(autoincrement())
+  name    String
+  phone   String?
+  address String?
+  cpf     String? @unique
+
+  sales Sale[]
+}
+
+model Sale {
+  id            Int      @id @default(autoincrement())
+  date          DateTime @default(now())
+  totalAmount   Float
+  quantity      Int
+  paymentMethod String?
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  customerId Int?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([productId])
+  @@index([customerId])
+}
+
+// ===========================
+// 🧾 Compras e fornecedores
+// ===========================
+
+model Supplier {
+  id      Int     @id @default(autoincrement())
+  name    String
+  cnpj    String? @unique
+  phone   String?
+  contact String?
+
+  purchases Purchase[]
+}
+
+model Purchase {
+  id          Int      @id @default(autoincrement())
+  date        DateTime @default(now())
+  totalAmount Float
+  quantity    Int
+
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  supplierId Int?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([productId])
+  @@index([supplierId])
+}
+
+// ===========================
+// 📊 Controle de estoque
+// ===========================
+
+model StockMovement {
+  id          Int          @id @default(autoincrement())
+  productId   Int
+  type        MovementType
+  quantity    Int
+  date        DateTime     @default(now())
+  referenceId Int?
+  userId      Int
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([userId])
+}
+
+enum MovementType {
+  IN
+  OUT
+}
